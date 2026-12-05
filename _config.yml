@@ -1,0 +1,11 @@
+title: My Blog
+subtitle: ''
+description: ''
+author: slfftz2011
+language: zh-CN
+timezone: ''
+
+url: https://slfftz2011.github.io/test-blog
+root: /test-blog/
+permalink: :year/:month/:day/:title/
+theme: landscape

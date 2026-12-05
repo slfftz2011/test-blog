@@ -1,0 +1,55 @@
+name: Setup Blog Environment
+on:
+  workflow_dispatch:
+    inputs:
+      theme:
+        required: true
+        default: 'butterfly'
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      
+      - name: Init Core & Theme
+        run: |
+          npx hexo init temp-blog
+          cp temp-blog/package.json .
+          rm -rf temp-blog
+          npm install hexo-renderer-pug hexo-renderer-stylus --save
+          
+          THEME="${{ github.event.inputs.theme }}"
+          
+          # 👇 去掉 -b master，让 git 自动拉取各主题的默认分支
+          if [ "$THEME" = "butterfly" ]; then
+            git clone https://github.com/jerryc127/hexo-theme-butterfly.git themes/butterfly
+            rm -rf themes/butterfly/.git
+          elif [ "$THEME" = "fluid" ]; then
+            git clone https://github.com/fluid-dev/hexo-theme-fluid.git themes/fluid
+            rm -rf themes/fluid/.git
+          elif [ "$THEME" = "next" ]; then
+            git clone https://github.com/next-theme/hexo-theme-next.git themes/next
+            rm -rf themes/next/.git
+          elif [ "$THEME" = "volantis" ]; then
+            git clone https://github.com/volantis-x/hexo-theme-volantis.git themes/volantis
+            rm -rf themes/volantis/.git
+          fi
+          
+          if [ "$THEME" != "landscape" ]; then
+            sed -i "s/^theme: .*/theme: $THEME/" _config.yml
+          fi
+
+      - name: Commit and Push
+        run: |
+          rm -rf public .deploy_git
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          
+          git add package.json _config.yml .gitignore source themes
+          git commit -m "chore: auto setup theme ${{ github.event.inputs.theme }}" || echo "No changes to commit"
+          git push
